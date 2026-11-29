@@ -36,6 +36,7 @@ func getTestTree(t *testing.T) *QuadTree[TestPoint] {
 	tree.Add(&TestPoint{1, 2})
 	tree.Add(&TestPoint{3, 4})
 	tree.Add(&TestPoint{-1, -500})
+	tree.Add(&TestPoint{0, 0})
 
 	return tree
 }
@@ -229,12 +230,121 @@ func TestQuadTreeAdd(t *testing.T) {
 	}
 }
 
+func TestRegistryAdd(t *testing.T) {
+	tree := getTestTree(t)
+
+	expected := tree.Census
+	measured := len(tree.pointRegistry)
+	if expected != measured {
+		t.Errorf("The QuadTree's registry must have the same len than the Tree. expected %d, have %d", expected, measured)
+	}
+
+	point1 := TestPoint{15, 15}
+	tree.Add(&point1)
+	node1, ok1 := tree.pointRegistry[&point1]
+	if !ok1 {
+		t.Errorf("Point %v not registered", point1)
+	}
+	if node1.X != 12 || node1.Y != 12 {
+		t.Errorf("expected node's Axis = (12, 12), have (%d, %d)", node1.X, node1.Y)
+	}
+
+	point2 := TestPoint{12, 12}
+	tree.Add(&point2)
+	node1, ok1 = tree.pointRegistry[&point1]
+	if !ok1 {
+		t.Errorf("Point %v not registered", point1)
+	}
+
+	node2, ok2 := tree.pointRegistry[&point2]
+	if !ok2 {
+		t.Errorf("Point %v not registered", point2)
+	}
+
+	if node1.X != 14 || node1.Y != 14 {
+		t.Errorf("expected node's Axis = (14, 14), have (%d, %d)", node1.X, node1.Y)
+	}
+
+	if node2.X != 10 || node2.Y != 10 {
+		t.Errorf("expected node's Axis = (10, 10), have (%d, %d)", node2.X, node2.Y)
+	}
+
+}
+
 // TODO after testing the points registry
-// func TestQuadTreeGroupAdd(t *testing.T) {
-// 	tree := getTestTree(t)
+func TestQuadTreeGroupAdd(t *testing.T) {
+	tree := getTestTree(t)
 
+	pts := make([]*TestPoint, 5)
+	pts[0] = &TestPoint{15, 15}
+	pts[1] = &TestPoint{-15, 15}
+	pts[2] = &TestPoint{35, -15}
+	pts[3] = &TestPoint{43, 0}
+	pts[4] = &TestPoint{15, 15}
 
-// }
+	expectedCensus := tree.Census + 5
+	tree.GroupAdd(pts)
+	measuredCensus := tree.Census
+
+	if measuredCensus != expectedCensus {
+		t.Errorf("after inserting a group of len 5, tree census expected: %d, measured: %d", expectedCensus, measuredCensus)
+	}
+
+	pts[0] = &TestPoint{15, 15}
+	pts[1] = &TestPoint{-12, 12}
+	pts[2] = &TestPoint{25, -15}
+	pts[3] = &TestPoint{0, 0}
+	pts[4] = &TestPoint{10, -15}
+
+	expectedCensus = tree.Census + 5
+	tree.GroupAdd(pts)
+	measuredCensus = tree.Census
+
+	if measuredCensus != expectedCensus {
+		t.Errorf("after inserting a group of len 5, tree census expected: %d, measured: %d", expectedCensus, measuredCensus)
+	}
+}
+
+func TestRegistryGroupAdd(t *testing.T) {
+	tree := getTestTree(t)
+
+	expected := tree.Census
+	measured := len(tree.pointRegistry)
+	if expected != measured {
+		t.Errorf("The QuadTree's registry must have the same len than the Tree. expected %d, have %d", expected, measured)
+	}
+
+	point1 := TestPoint{15, 15}
+	tree.Add(&point1)
+	node1, ok1 := tree.pointRegistry[&point1]
+	if !ok1 {
+		t.Errorf("Point %v not registered", point1)
+	}
+	if node1.X != 12 || node1.Y != 12 {
+		t.Errorf("expected node's Axis = (12, 12), have (%d, %d)", node1.X, node1.Y)
+	}
+
+	point2 := TestPoint{12, 12}
+	tree.Add(&point2)
+	node1, ok1 = tree.pointRegistry[&point1]
+	if !ok1 {
+		t.Errorf("Point %v not registered", point1)
+	}
+
+	node2, ok2 := tree.pointRegistry[&point2]
+	if !ok2 {
+		t.Errorf("Point %v not registered", point2)
+	}
+
+	if node1.X != 14 || node1.Y != 14 {
+		t.Errorf("expected node's Axis = (14, 14), have (%d, %d)", node1.X, node1.Y)
+	}
+
+	if node2.X != 10 || node2.Y != 10 {
+		t.Errorf("expected node's Axis = (10, 10), have (%d, %d)", node2.X, node2.Y)
+	}
+
+}
 
 // Benchmarks
 

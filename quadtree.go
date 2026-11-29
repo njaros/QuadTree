@@ -2,6 +2,7 @@ package quadtree
 
 import (
 	"errors"
+	"fmt"
 	"log"
 
 	"github.com/njaros/QuadTree/helpers"
@@ -260,6 +261,39 @@ func (n *qtNode[T]) groupChildrenSplit(ptsPtr *map[[2]int]*[]*T, dir *map[*T]*qt
 	if len(groupSW) > 0 {
 		getOrCreateQtNode(&(n.SW), n.MinX, n.X, n.Y+1, n.MaxY, n).groupAdd(&groupSW, dir)
 	}
+}
+
+func (t *QuadTree[T]) Update(pt *T) error {
+	node, ok:= t.pointRegistry[pt]
+	if !ok {
+		return fmt.Errorf("Point %v not in the quadTree", pt)
+	}
+	if !t.InBounds(pt) {
+		// TODO: Remove pt
+		return fmt.Errorf("Point %v gone out of bounds", pt)
+	}
+	if node.inBounds(pt) {
+		if node.Census > 1 {
+			delete(node.P, pt)
+			delete(t.pointRegistry, pt)
+			node.Census -= 1
+			node.add(pt, &t.pointRegistry)
+		}
+	} else {
+		delete(node.P, pt)
+		delete(t.pointRegistry, pt)
+		node.Census -= 1
+		current := node.parent
+		for ;!current.inBounds(pt); {
+			current = current.parent
+		}
+	}
+
+	return nil
+}
+
+func (n *qtNode[T]) inBounds(pt *T) bool {
+	return (*pt).X() <= n.MaxX && (*pt).X() > n.MinX && (*pt).Y() <= n.MaxY
 }
 
 // Displaying part
