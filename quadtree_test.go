@@ -41,6 +41,28 @@ func getTestTree(t *testing.T) *QuadTree[TestPoint] {
 	return tree
 }
 
+func getTestSmallTree(t *testing.T) *QuadTree[TestPoint] {
+	tree, err := NewQuadTree[TestPoint](-20, 20, -20, 20)
+	if err != nil {
+		t.Errorf("Should have no error, got %s", err.Error())
+	}
+
+	tree.Add(&TestPoint{5, 5})
+	tree.Add(&TestPoint{0, 0})
+	tree.Add(&TestPoint{5, -5})
+	tree.Add(&TestPoint{-5, 5})
+	tree.Add(&TestPoint{-5, -5})
+	tree.Add(&TestPoint{0, 15})
+	tree.Add(&TestPoint{5, -5})
+	tree.Add(&TestPoint{12, -7})
+	tree.Add(&TestPoint{1, 2})
+	tree.Add(&TestPoint{3, 4})
+	tree.Add(&TestPoint{-1, -5})
+	tree.Add(&TestPoint{0, 0})
+
+	return tree
+}
+
 func TestNewQuadTree(t *testing.T) {
 	tree, err := NewQuadTree[TestPoint](-101, 102, -103, 104)
 	if err != nil {
@@ -344,6 +366,53 @@ func TestRegistryGroupAdd(t *testing.T) {
 		t.Errorf("expected node's Axis = (10, 10), have (%d, %d)", node2.X, node2.Y)
 	}
 
+}
+
+func TestRemove(t *testing.T) {
+	tree := getTestSmallTree(t)
+	census := tree.Census
+	point := &TestPoint{8, 8}
+	tree.Add(point)
+	parent := tree.pointRegistry[point].parent
+	tree.Remove(point)
+	if tree.Census != census {
+		t.Errorf("supposed have a census of %d, have %d", census, tree.Census)
+	}
+	if parent.SE != nil {
+		t.Errorf("point's node is supposed to be removed")
+	}
+	point1 := &TestPoint{11, -11}
+	point2 := &TestPoint{11, -12}
+
+	tree, _ = NewQuadTree[TestPoint](-20, 20, -20, 20)
+
+	tree.Add(point1)
+	tree.Add(point2)
+	tree.Remove(point2)
+	if tree.root.NE != nil || tree.root.NW != nil || tree.root.SE != nil || tree.root.SW != nil {
+		t.Errorf("tree must have no child with only one point")
+	}
+
+	if tree.Census != 1 {
+		t.Errorf("Expected census is 1, have %d", tree.Census)
+	}
+
+	if _, ok := tree.root.P[point1]; !ok {
+		t.Error("root must contain the lonely point")
+	}
+
+	if n, ok := tree.pointRegistry[point1]; !ok {
+		t.Error("The remaining point must be referenced in the registry")
+	} else if n != tree.root {
+		t.Error("The remaining point must be referenced to be in root")
+	}
+
+	if _, ok := tree.pointRegistry[point2]; ok {
+		t.Error("The removed point must not be referenced")
+	}
+
+	tree.Remove(point1)
+	t.Log(tree)
 }
 
 // Benchmarks

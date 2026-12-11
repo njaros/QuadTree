@@ -113,6 +113,11 @@ func (q *QuadTree[T]) InBounds(point *T) bool {
 
 // }
 
+func (n *qtNode[T]) getNeighbors() []*qtNode[T] {
+	
+	return nil
+}
+
 // Insert methods
 
 // Insert a new point in the QuadTree. It must have X() int and Y() int method signatures.
@@ -263,13 +268,61 @@ func (n *qtNode[T]) groupChildrenSplit(ptsPtr *map[[2]int]*[]*T, dir *map[*T]*qt
 	}
 }
 
+func (t *QuadTree[T]) Remove(pt *T) error {
+	node, ok := t.pointRegistry[pt]
+	if !ok {
+		return fmt.Errorf("Point %v not in the quadTree", pt)
+	}
+
+	t.Census -= 1
+	delete(t.pointRegistry, pt)
+	if t.Census == 0 {
+		t.root = nil
+	} else {
+		node.remove(pt, &t.pointRegistry)
+	}
+	return nil
+}
+
+func (n *qtNode[T]) remove(pt *T, registry *map[*T]*qtNode[T]) {
+	delete(n.P, pt)
+	n.Census -= 1
+	parent := n.parent
+	current := n
+	for parent != nil {
+		parent.Census -= 1
+		if current.Census == 0 {
+			for _, child := range []**qtNode[T]{&(parent.NE), &(parent.NW), &(parent.SE), &(parent.SW)} {
+				if *child == current {
+					*child = nil
+					break
+				}
+			}
+		}
+		if parent.Census == 1 {
+			for _, child := range []**qtNode[T]{&(parent.NE), &(parent.NW), &(parent.SE), &(parent.SW)} {
+				if *child != nil {
+					parent.P = (*child).P
+					for p := range parent.P {
+						(*registry)[p] = parent
+					}
+					*child = nil
+					break
+				}
+			}
+		}
+		current = parent
+		parent = current.parent
+	}
+}
+
 func (t *QuadTree[T]) Update(pt *T) error {
 	node, ok:= t.pointRegistry[pt]
 	if !ok {
 		return fmt.Errorf("Point %v not in the quadTree", pt)
 	}
 	if !t.InBounds(pt) {
-		// TODO: Remove pt
+		t.Remove(pt)
 		return fmt.Errorf("Point %v gone out of bounds", pt)
 	}
 	if node.inBounds(pt) {
@@ -280,13 +333,8 @@ func (t *QuadTree[T]) Update(pt *T) error {
 			node.add(pt, &t.pointRegistry)
 		}
 	} else {
-		delete(node.P, pt)
-		delete(t.pointRegistry, pt)
-		node.Census -= 1
-		current := node.parent
-		for ;!current.inBounds(pt); {
-			current = current.parent
-		}
+		t.Remove(pt)
+		t.Add(pt)
 	}
 
 	return nil
