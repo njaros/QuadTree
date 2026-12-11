@@ -412,7 +412,20 @@ func TestRemove(t *testing.T) {
 	}
 
 	tree.Remove(point1)
-	t.Log(tree)
+
+	if tree.Census != 0 {
+		t.Error("Tree must be empty")
+	}
+	if len(tree.pointRegistry) != 0 {
+		t.Error("registry must be empty")
+	}
+	if tree.root != nil {
+		t.Error("tree must have no root")
+	}
+}
+
+func TestUpdate(t *testing.T) {
+	
 }
 
 // Benchmarks
